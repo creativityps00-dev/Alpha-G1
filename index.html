@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة حروف الإنجليزية للأطفال</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            background-color: #f0f9ff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { color: #2c3e50; }
+
+        #game-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .letter-display {
+            font-size: 100px;
+            font-weight: bold;
+            color: #3498db;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .letter-display:hover { transform: scale(1.1); }
+
+        .options-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            padding: 15px 30px;
+            font-size: 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background-color: #e67e22;
+            color: white;
+            transition: background 0.3s;
+        }
+
+        .option-btn:hover { background-color: #d35400; }
+
+        #feedback {
+            font-size: 24px;
+            margin-top: 20px;
+            font-weight: bold;
+            height: 30px;
+        }
+
+        #next-stage {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 18px;
+            display: none;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .stars-container {
+            font-size: 40px;
+            margin-top: 10px;
+            color: #f1c40f;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>مغامرة الحروف 🌟</h1>
+    <div id="game-container">
+        <div id="stage-info">المرحلة: <span id="current-stage">1</span></div>
+        <div class="stars-container" id="stars"></div>
+        <div class="letter-display" id="letter" onclick="playSound()"></div>
+        <div id="question">ما هي الكلمة التي تبدأ بهذا الحرف؟</div>
+        
+        <div class="options-container" id="options">
+            </div>
+        
+        <div id="feedback"></div>
+        <button id="next-stage" onclick="nextStage()">المرحلة التالية ➡️</button>
+    </div>
+
+    <script>
+        // بيانات اللعبة: الحروف والكلمات المرتبطة بها
+        const stages = [
+            { letter: 'A', word: 'Apple', options: ['Apple', 'Dog', 'Cat'] },
+            { letter: 'B', word: 'Ball', options: ['Fish', 'Ball', 'Sun'] },
+            { letter: 'C', word: 'Cat', options: ['Bird', 'Apple', 'Cat'] }
+        ];
+
+        let currentStageIndex = 0;
+        let earnedStars = 0;
+
+        // عناصر الصفحة
+        const letterEl = document.getElementById('letter');
+        const optionsContainer = document.getElementById('options');
+        const feedbackEl = document.getElementById('feedback');
+        const nextStageBtn = document.getElementById('next-stage');
+        const currentStageEl = document.getElementById('current-stage');
+        const starsEl = document.getElementById('stars');
+
+        // تحميل المرحلة
+        function loadStage() {
+            feedbackEl.innerText = '';
+            nextStageBtn.style.display = 'none';
+            optionsContainer.innerHTML = '';
+            
+            const stage = stages[currentStageIndex];
+            letterEl.innerText = stage.letter;
+            currentStageEl.innerText = currentStageIndex + 1;
+
+            // إنشاء أزرار الخيارات
+            stage.options.forEach(option => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.classList.add('option-btn');
+                button.onclick = () => checkAnswer(option);
+                optionsContainer.appendChild(button);
+            });
+
+            playSound(); // نطق الحرف تلقائياً
+        }
+
+        // تشغيل صوت الحرف
+        function playSound() {
+            const letter = stages[currentStageIndex].letter;
+            const utterance = new SpeechSynthesisUtterance(letter);
+            utterance.lang = 'en-US';
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // التحقق من الإجابة
+        function checkAnswer(selectedOption) {
+            const correctWord = stages[currentStageIndex].word;
+            
+            if (selectedOption === correctWord) {
+                feedbackEl.innerText = 'رائع! 🎉';
+                feedbackEl.style.color = '#2ecc71';
+                
+                // تشغيل صوت نجاح
+                const successSound = new SpeechSynthesisUtterance('Correct!');
+                successSound.lang = 'en-US';
+                window.speechSynthesis.speak(successSound);
+
+                optionsContainer.innerHTML = ''; // إخفاء الخيارات
+                nextStageBtn.style.display = 'inline-block';
+                addStar();
+            } else {
+                feedbackEl.innerText = 'حاول مرة أخرى! 💡';
+                feedbackEl.style.color = '#e74c3c';
+            }
+        }
+
+        // إضافة نجمة
+        function addStar() {
+            earnedStars++;
+            starsEl.innerText = '⭐'.repeat(earnedStars);
+        }
+
+        // الانتقال للمرحلة التالية
+        function nextStage() {
+            currentStageIndex++;
+            if (currentStageIndex < stages.length) {
+                loadStage();
+            } else {
+                // نهاية اللعبة
+                document.getElementById('game-container').innerHTML = `
+                    <h2>تهانينا! 🏆</h2>
+                    <p>لقد أنهيت جميع المراحل وحصلت على ${earnedStars} نجوم!</p>
+                    <button class="option-btn" onclick="location.reload()">إعادة اللعب 🔄</button>
+                `;
+            }
+        }
+
+        // بدء اللعبة
+        loadStage();
+    </script>
+</body>
+</html>
